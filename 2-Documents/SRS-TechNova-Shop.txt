@@ -1,0 +1,213 @@
+==========================================================
+SOFTWARE REQUIREMENTS SPECIFICATION (SRS)
+Smart E-Shop (Shop AI) - Công ty TechNova
+==========================================================
+
+Phiên bản           : 1.0
+Ngày                : 02/07/2026
+Chuẩn tham chiếu    : IEEE 830-1998
+Phạm vi triển khai  : Backend REST API bằng Spring Boot
+
+==========================================================
+1. INTRODUCTION
+==========================================================
+
+1.1 Purpose
+-----------
+Tài liệu này đặc tả yêu cầu phần mềm cho hệ thống Smart E-Shop của Công ty TechNova.
+Hệ thống thay thế phương pháp quản lý bán hàng bằng sổ sách và Excel, hỗ trợ kinh doanh
+điện thoại, laptop và các thiết bị điện tử thông qua REST API bảo mật.
+
+1.2 Scope
+---------
+- Đăng ký tài khoản.
+- Đăng nhập và xác thực JWT.
+- Xem danh sách sản phẩm công khai.
+- Quản lý sản phẩm dành cho STAFF và MANAGER.
+- Đặt hàng và xem lịch sử đơn hàng.
+- Quản lý người dùng.
+- Phân quyền.
+- Thống kê doanh thu.
+
+1.3 Definitions
+---------------
+JWT            : JSON Web Token
+RBAC           : Role-Based Access Control
+ERD            : Entity Relationship Diagram
+N+1 Query      : Lỗi phát sinh nhiều truy vấn không cần thiết trong JPA.
+
+==========================================================
+2. OVERALL DESCRIPTION
+==========================================================
+
+Smart E-Shop là hệ thống Backend REST API cung cấp dữ liệu JSON cho Web hoặc Mobile.
+Công nghệ sử dụng:
+
+- Spring Boot 3.x
+- Spring Security 6
+- Spring Data JPA
+- MySQL
+- JWT Authentication
+
+Actors
+------
+
+1. Customer
+   - Đăng ký
+   - Đăng nhập
+   - Xem sản phẩm
+   - Đặt hàng
+   - Xem đơn hàng của mình
+
+2. Staff
+   - Quản lý sản phẩm
+   - Xem đơn hàng
+   - Cập nhật trạng thái đơn hàng
+
+3. Manager
+   - Toàn bộ quyền của Staff
+   - Quản lý người dùng
+   - Phân quyền
+   - Xem báo cáo doanh thu
+
+==========================================================
+3. SPECIFIC REQUIREMENTS
+==========================================================
+
+3.1 Functional Requirements
+---------------------------
+
+FR-01
+Đăng ký tài khoản khách hàng.
+
+FR-02
+Đăng nhập và nhận JWT.
+
+FR-03
+Xem danh sách và chi tiết sản phẩm.
+
+FR-04
+Thêm, sửa, xóa sản phẩm.
+
+FR-05
+Tạo đơn hàng.
+
+FR-06
+Xem và cập nhật trạng thái đơn hàng.
+
+FR-07
+Quản lý người dùng và phân quyền.
+
+FR-08
+Thống kê doanh thu theo ngày và tháng.
+
+----------------------------------------------------------
+
+3.2 Non-functional Requirements
+-------------------------------
+
+NFR-01 Security
+- BCrypt Password Encoder
+- JWT Authentication
+- RBAC Authorization
+- Trả về JSON cho lỗi 401 và 403
+
+NFR-02 Performance
+- FetchType.LAZY
+- EntityGraph
+- Tránh lỗi N+1 Query
+
+NFR-03 Validation
+- Jakarta Bean Validation
+
+NFR-04 Maintainability
+- Layered Architecture
+- Controller
+- Service
+- Repository
+- DTO
+
+==========================================================
+4. API SUMMARY
+==========================================================
+
+POST    /api/v1/auth/signup
+        Đăng ký tài khoản
+        Quyền: Public
+
+POST    /api/v1/auth/login
+        Đăng nhập
+        Quyền: Public
+
+GET     /api/v1/public/products
+        Danh sách sản phẩm
+        Quyền: Public
+
+POST    /api/v1/admin/products
+PUT     /api/v1/admin/products
+DELETE  /api/v1/admin/products
+        Quản lý sản phẩm
+        Quyền: STAFF, MANAGER
+
+GET     /api/v1/admin/users
+PUT     /api/v1/admin/users
+        Quản lý người dùng
+        Quyền: MANAGER
+
+POST    /api/v1/orders
+GET     /api/v1/orders
+        Đơn hàng
+        Quyền: CUSTOMER
+
+GET     /api/v1/admin/revenue/daily
+GET     /api/v1/admin/revenue/monthly
+        Báo cáo doanh thu
+        Quyền: MANAGER
+
+==========================================================
+5. USE CASE DIAGRAM (Mermaid)
+==========================================================
+
+graph TD
+
+Customer --> Register
+Customer --> Login
+Customer --> ViewProducts
+Customer --> Checkout
+
+Staff --> ManageProducts
+
+Manager --> ManageProducts
+Manager --> ViewRevenue
+Manager --> ManageStaffPermissions
+
+==========================================================
+6. ERD (Mermaid)
+==========================================================
+
+erDiagram
+
+USERS ||--o{ ORDERS : places
+USERS ||--o{ USER_ROLES : has
+ROLES ||--o{ USER_ROLES : assigned
+ORDERS ||--|{ ORDER_ITEMS : contains
+PRODUCTS ||--o{ ORDER_ITEMS : appears_in
+
+==========================================================
+7. N+1 QUERY HANDLING
+==========================================================
+
+- Tất cả quan hệ JPA sử dụng FetchType.LAZY.
+- Các truy vấn cần lấy dữ liệu liên quan sử dụng @EntityGraph.
+- OrderRepository tải đồng thời:
+  + Order
+  + OrderItems
+  + Product
+  + User
+- UserRepository tải Roles khi:
+  + Xác thực người dùng.
+  + Hiển thị danh sách người dùng.
+
+==========================================================
+END OF SOFTWARE REQUIREMENTS SPECIFICATION
+==========================================================
